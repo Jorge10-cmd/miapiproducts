@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tienda - Lista de Productos</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 15px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 2.5em;
+      border-bottom: 3px solid #667eea;
+      padding-bottom: 15px;
+    }
+
+    .busqueda {
+      margin-bottom: 30px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .busqueda input {
+      padding: 12px 20px;
+      width: 300px;
+      border: 2px solid #ddd;
+      border-radius: 25px;
+      font-size: 16px;
+      transition: all 0.3s;
+    }
+
+    .busqueda input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 10px rgba(102,126,234,0.3);
+    }
+
+    .busqueda button {
+      padding: 12px 30px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 25px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .busqueda button:hover {
+      background: #764ba2;
+      transform: scale(1.05);
+    }
+
+    .productos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 25px;
+    }
+
+    .producto {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+      transition: all 0.3s;
+      border: 1px solid #eee;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .producto:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 25px rgba(102,126,234,0.3);
+      border-color: #667eea;
+    }
+
+    .producto::before {
+      content: "🏷️";
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 24px;
+      opacity: 0.3;
+    }
+
+    .producto strong {
+      font-size: 1.3em;
+      color: #333;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .precio {
+      font-size: 1.5em;
+      color: #667eea;
+      font-weight: bold;
+      margin: 10px 0;
+    }
+
+    .precio small {
+      font-size: 0.7em;
+      color: #666;
+      font-weight: normal;
+    }
+
+    .id-producto {
+      color: #999;
+      font-size: 0.85em;
+      margin-top: 10px;
+      border-top: 1px solid #eee;
+      padding-top: 10px;
+    }
+
+    .cargando {
+      text-align: center;
+      padding: 40px;
+      font-size: 1.2em;
+      color: #666;
+    }
+
+    .cargando::after {
+      content: "...";
+      animation: puntos 1.5s infinite;
+    }
+
+    @keyframes puntos {
+      0%, 20% { content: "."; }
+      40%, 60% { content: ".."; }
+      80%, 100% { content: "..."; }
+    }
+
+    .error {
+      text-align: center;
+      padding: 40px;
+      color: #e74c3c;
+      font-size: 1.2em;
+      background: #fde8e7;
+      border-radius: 10px;
+      margin: 20px 0;
+    }
+
+    .contador {
+      text-align: right;
+      color: #666;
+      margin-bottom: 20px;
+      font-style: italic;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 30px;
+      color: #999;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Nuestros Productos</h1>
+    
+    <!-- Barra de búsqueda -->
+    <div class="busqueda">
+      <input type="text" id="buscar" placeholder="Buscar producto (ej: laptop, mouse...)" onkeyup="buscarProductos(event)">
+      <button onclick="buscarProductos()"> Buscar</button>
+      <button onclick="cargarTodos()" style="background: #27ae60;">📋 Todos</button>
+    </div>
+
+    <!-- Contador de productos -->
+    <div class="contador" id="contador"></div>
+
+    <!-- Aquí se muestran los productos -->
+    <div class="productos-grid" id="productos">
+      <div class="cargando">Cargando productos</div>
+    </div>
+
+    <footer>
+      Tienda API © 2026 - Productos en tiempo real
+    </footer>
+  </div>
+
+  <script>
+    // URL del servicio web (cámbiala según tu configuración)
+    const URL_BASE = "http://localhost/miapi/api";
+    
+    // Cargar productos al iniciar
+    window.onload = function() {
+      cargarTodos();
+    };
+
+    // Función para buscar productos
+    function buscarProductos(event) {
+      if (event && event.key === "Enter") {
+        // Si presiona Enter, busca
+      }
+      const query = document.getElementById("buscar").value.trim();
+      if (query === "") {
+        cargarTodos();
+      } else {
+        cargarProductos(`${URL_BASE}/products.php?q=${encodeURIComponent(query)}`);
+      }
+    }
+
+    // Función para cargar todos los productos
+    function cargarTodos() {
+      document.getElementById("buscar").value = "";
+      cargarProductos(`${URL_BASE}/productsDB.php`);
+    }
+
+    // Función principal para cargar productos
+    function cargarProductos(url) {
+      const contenedor = document.getElementById("productos");
+      const contador = document.getElementById("contador");
+      
+      // Mostrar cargando
+      contenedor.innerHTML = '<div class="cargando">Cargando productos</div>';
+      
+      fetch(url)
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`Error HTTP: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then(data => {
+          if (data.ok) {
+            // Limpiar contenedor
+            contenedor.innerHTML = "";
+            
+            // Mostrar contador
+            contador.innerHTML = `📦 ${data.count} producto${data.count !== 1 ? 's' : ''} encontrado${data.count !== 1 ? 's' : ''}`;
+            
+            if (data.productos.length === 0) {
+              contenedor.innerHTML = '<div class="error">😕 No se encontraron productos</div>';
+              return;
+            }
+            
+            // Crear tarjetas de productos
+            data.productos.forEach(p => {
+              const div = document.createElement("div");
+              div.className = "producto";
+              
+              // Formatear precio
+              const precioFormateado = p.precio.toLocaleString('es-MX', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+              });
+              
+              div.innerHTML = `
+                <strong>${p.nombre}</strong>
+                <div class="precio">
+                  $${precioFormateado} <small>MXN</small>
+                </div>
+                <div class="id-producto">
+                  ID: #${p.id}
+                </div>
+              `;
+              contenedor.appendChild(div);
+            });
+          } else {
+            throw new Error(data.message || "Error al cargar productos");
+          }
+        })
+        .catch(error => {
+          console.error("Error:", error);
+          contenedor.innerHTML = `<div class="error">
+            ❌ Error al cargar los productos<br>
+            <small>${error.message}</small><br><br>
+            🔍 Verifica que:<br>
+            • Apache y MySQL estén encendidos<br>
+            • La URL sea correcta<br>
+            • La base de datos exista
+          </div>`;
+          contador.innerHTML = "⚠️ Error de conexión";
+        });
+    }
+
+    // Auto-buscar mientras escribe (con delay)
+    let timeoutId;
+    document.getElementById("buscar").addEventListener("input", function() {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        const query = this.value.trim();
+        if (query === "") {
+          cargarTodos();
+        } else {
+          cargarProductos(`${URL_BASE}/products.php?q=${encodeURIComponent(query)}`);
+        }
+      }, 500); // Espera 0.5 segundos después de dejar de escribir
+    });
+  </script>
+</body>
+</html>
